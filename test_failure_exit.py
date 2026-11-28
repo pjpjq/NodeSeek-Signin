@@ -1,9 +1,12 @@
+import importlib
 import os
 import runpy
 import sys
 import types
 import unittest
 from unittest import mock
+
+import notify
 
 
 SCRIPT_PATH = "nodeseek_sign.py"
@@ -122,6 +125,24 @@ class NotifyTelegramTests(unittest.TestCase):
         call_kwargs = mock_post.call_args.kwargs
         self.assertEqual(call_kwargs["params"]["chat_id"], "-100123")
         self.assertNotIn("message_thread_id", call_kwargs["params"])
+
+    def test_reload_notify_does_not_deadlock(self):
+        env = {
+            "SKIP_PUSH_TITLE": "NodeSeek 签到",
+            "HITOKOTO": "false",
+            "TG_BOT_TOKEN": "dummy",
+            "TG_USER_ID": "-100123",
+        }
+        mock_response = mock.Mock()
+        mock_response.json.return_value = {"ok": True}
+
+        with mock.patch.dict(os.environ, env, clear=True):
+            importlib.reload(notify)
+            reloaded = importlib.reload(notify)
+            with mock.patch.object(reloaded.requests, "post", return_value=mock_response) as mock_post:
+                reloaded.send("NodeSeek 签到失败", "重载测试")
+
+        mock_post.assert_called_once()
 
 
 if __name__ == "__main__":

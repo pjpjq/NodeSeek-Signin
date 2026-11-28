@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # _*_ coding:utf-8 _*_
 import base64
+import builtins
 import hashlib
 import hmac
 import json
@@ -17,7 +18,7 @@ from email.utils import formataddr
 import requests
 
 # 原先的 print 函数和主线程的锁
-_print = print
+_print = builtins.print
 mutex = threading.Lock()
 
 
