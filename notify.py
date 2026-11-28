@@ -578,10 +578,11 @@ def telegram_bot(title: str, content: str) -> None:
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
     payload = {
         "chat_id": str(push_config.get("TG_USER_ID")),
-        "message_thread_id": str(push_config.get("TG_THREAD_ID")),
         "text": f"{title}\n\n{content}",
         "disable_web_page_preview": "true",
     }
+    if push_config.get("TG_THREAD_ID"):
+        payload["message_thread_id"] = str(push_config.get("TG_THREAD_ID"))
     proxies = None
     if push_config.get("TG_PROXY_HOST") and push_config.get("TG_PROXY_PORT"):
         if push_config.get("TG_PROXY_AUTH") is not None and "@" not in push_config.get(
@@ -597,13 +598,13 @@ def telegram_bot(title: str, content: str) -> None:
         )
         proxies = {"http": proxyStr, "https": proxyStr}
     response = requests.post(
-        url=url, headers=headers, params=payload, proxies=proxies
+        url=url, headers=headers, params=payload, proxies=proxies, timeout=15
     ).json()
 
-    if response["ok"]:
+    if response.get("ok"):
         print("tg 推送成功！")
     else:
-        print("tg 推送失败！")
+        print(f"tg 推送失败！{response.get('description', '')}")
 
 
 def aibotk(title: str, content: str) -> None:
@@ -954,7 +955,12 @@ def send(title: str, content: str, ignore_default_config: bool = False, **kwargs
             print(f"{title} 在SKIP_PUSH_TITLE环境变量内，跳过推送！")
             return
 
-    hitokoto = push_config.get("HITOKOTO")
+    hitokoto = str(push_config.get("HITOKOTO", "")).strip().lower() not in (
+        "",
+        "false",
+        "0",
+        "no",
+    )
     content += "\n\n" + one() if hitokoto else ""
 
     notify_function = add_notify_function()
